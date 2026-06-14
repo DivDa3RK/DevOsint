@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: #050505;
+  color: #e0e0e0;
+  font-family: var(--font-mono);
+  overflow-x: hidden;
+}
+
+/* Custom glow effects for the High Density Security Cockpit */
+.cyber-glow-green {
+  text-shadow: 0 0 10px rgba(0, 255, 65, 0.6);
+}
+
+.cyber-glow-orange {
+  text-shadow: 0 0 10px rgba(242, 125, 38, 0.6);
+}
+
+.cyber-panel-border {
+  border: 1px solid #333333;
+  box-shadow: 0 0 15px rgba(0, 255, 65, 0.05);
+}
+
+.cyber-terminal-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.cyber-terminal-scrollbar::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+.cyber-terminal-scrollbar::-webkit-scrollbar-thumb {
+  background: #333333;
+  border-radius: 0px;
+}
+
+.cyber-terminal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #00FF41;
+}
+
+/* Utility to override roundness across components for high density grid alignment */
+.rounded-none-all * {
+  border-radius: 0px !important;
+}
+

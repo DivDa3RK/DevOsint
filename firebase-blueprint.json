@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "Scan": {
+      "title": "Security Scan",
+      "description": "Represents a defensive intelligence scan executed on the platform.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the scan." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the scan was executed." },
+        "type": { "type": "string", "enum": ["identity", "auth", "api", "cloud", "data", "full"], "description": "Scan module target type." },
+        "status": { "type": "string", "enum": ["completed", "failed", "running"], "description": "Current status of the scan." },
+        "findingsCount": { "type": "integer", "description": "Number of threat signals or anomalies found." },
+        "details": { "type": "string", "description": "JSON serialized scan report details." }
+      },
+      "required": ["id", "timestamp", "type", "status", "findingsCount"]
+    },
+    "IncidentLog": {
+      "title": "Threat Incident Log",
+      "description": "Represents a security correlation incident logged within the SOC.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique incident ID." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the incident was recorded." },
+        "title": { "type": "string", "description": "Short descriptive title." },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"], "description": "Severity level of the threat signal." },
+        "status": { "type": "string", "enum": ["OPEN", "INVESTIGATING", "RESOLVED"], "description": "Current handling state." },
+        "description": { "type": "string", "description": "Detailed explanation of the core logs and anomalies." }
+      },
+      "required": ["id", "timestamp", "title", "severity", "status"]
+    },
+    "ChatSession": {
+      "title": "Gemini Chat Session",
+      "description": "Multi-turn user conversation with the Dev-Fox AI Security Intelligence chatbot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique session ID." },
+        "userId": { "type": "string", "description": "Creator of the session." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated." },
+        "messages": { "type": "string", "description": "JSON serialized message thread list." }
+      },
+      "required": ["id", "userId", "updatedAt", "messages"]
+    }
+  },
+  "firestore": {
+    "/scans/{scanId}": {
+      "schema": "Scan",
+      "description": "Defensive security scan history collection."
+    },
+    "/incidents/{incidentId}": {
+      "schema": "IncidentLog",
+      "description": "Active alert and incident records correlated by the SOC engine."
+    },
+    "/chat_sessions/{sessionId}": {
+      "schema": "ChatSession",
+      "description": "Chats performed with the server-side Gemini security intelligence chatbot."
+    }
+  }
+}

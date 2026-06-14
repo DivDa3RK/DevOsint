@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny Catch-all Gate (Phase 4.1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ───────────────── RESUABLE GLOBAL HELPERS (Phase 3 & 4) ─────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ───────────────── ENTITY-SPECIFIC VALIDATOR HELPER FUNCTIONS ─────────────────
+
+    function isValidScan(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && (data.type == 'identity' || data.type == 'auth' || data.type == 'api' || data.type == 'cloud' || data.type == 'data' || data.type == 'full')
+        && (data.status == 'completed' || data.status == 'failed' || data.status == 'running')
+        && data.findingsCount is int
+        && data.triggeredBy is string && data.triggeredBy.size() <= 128;
+    }
+
+    function isValidIncident(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.title is string && data.title.size() <= 256
+        && (data.severity == 'LOW' || data.severity == 'MEDIUM' || data.severity == 'HIGH' || data.severity == 'CRITICAL')
+        && (data.status == 'OPEN' || data.status == 'INVESTIGATING' || data.status == 'RESOLVED')
+        && data.description is string && data.description.size() <= 2048;
+    }
+
+    function isValidChatSession(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userId == request.auth.uid // Force creator UID alignment
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.messages is string && data.messages.size() <= 65536;
+    }
+
+    // ───────────────── COLLECTIONS RULE MATCH BLOCKS ─────────────────
+
+    // Scans collection security rules
+    match /scans/{scanId} {
+      allow get: if isSignedIn() && isOwner(existing().triggeredBy);
+      allow list: if isSignedIn() && resource.data.triggeredBy == request.auth.uid;
+      allow create: if isSignedIn() 
+        && isValidId(scanId)
+        && isValidScan(incoming())
+        && isOwner(incoming().triggeredBy);
+      
+      allow update: if isSignedIn()
+        && isValidId(scanId)
+        && isValidScan(incoming())
+        && isOwner(existing().triggeredBy)
+        && incoming().triggeredBy == existing().triggeredBy
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'findingsCount', 'details']);
+
+      allow delete: if isSignedIn() && isOwner(existing().triggeredBy);
+    }
+
+    // Incidents log collection security rules
+    match /incidents/{incidentId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(incidentId)
+        && isValidIncident(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(incidentId)
+        && isValidIncident(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description']);
+
+      allow delete: if false; // Incidents are immutable/un-deletable in SOC once created
+    }
+
+    // Chat sessions collection security rules
+    match /chat_sessions/{sessionId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidChatSession(incoming())
+        && isOwner(incoming().userId);
+
+      allow update: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidChatSession(incoming())
+        && isOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

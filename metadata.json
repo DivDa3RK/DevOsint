@@ -1,0 +1,6 @@
+{
+  "name": "Dev-Fox AI Security Cockpit",
+  "description": "An advanced security Operations Cockpit and SOC platform utilizing modular scanners with persistent tracking and Gemini Cognitive Intelligence with live Google Search Grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
